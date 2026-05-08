@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teoman Akgun | latentspace.cv</title>
+    <meta name="description" content="Interactief Portfolio van Teoman Akgun - AI Research, Full-stack Ontwikkeling en Ondernemerschap.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #030303;
+            --text: #ffffff;
+            --accent: #00ffcc;
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --font-main: 'Outfit', sans-serif;
+            --font-mono: 'Space Grotesk', monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: var(--font-main);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            outline: none;
+            z-index: 1;
+        }
+
+        /* UI Overlays */
+        #overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 40px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: auto;
+        }
+
+        .logo {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .stats {
+            text-align: right;
+            font-family: var(--font-mono);
+        }
+
+        .stat-item {
+            font-size: 0.8rem;
+            opacity: 0.6;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.1rem;
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            pointer-events: auto;
+        }
+
+        .instructions {
+            max-width: 300px;
+            font-size: 0.8rem;
+            opacity: 0.4;
+            line-height: 1.6;
+            font-family: var(--font-mono);
+        }
+
+        /* Compass HUD */
+        #compass-container {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 400px;
+            height: 30px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            z-index: 100;
+            pointer-events: none;
+        }
+        #compass-strip {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+        }
+        .compass-mark {
+            position: absolute;
+            font-size: 10px;
+            font-weight: 800;
+            color: rgba(255,255,255,0.4);
+            font-family: var(--font-mono);
+            transform: translateX(-50%);
+        }
+        .target-dot {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: var(--accent);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--accent);
+            transform: translateX(-50%);
+            z-index: 5;
+        }
+        .compass-center {
+            position: absolute;
+            left: 50%;
+            top: -5px;
+            width: 1px;
+            height: 40px;
+            background: var(--accent);
+            z-index: 10;
+        }
+
+        /* Content Panel */
+        #content-panel {
+            position: fixed;
+            top: 50%;
+            right: 40px;
+            transform: translateY(-50%);
+            width: 400px;
+            max-height: 80vh;
+            background: var(--glass);
+            backdrop-filter: blur(30px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 30px;
+            z-index: 20;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+            overflow-y: auto;
+        }
+
+        #content-panel.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .timer-bar-container {
+            width: 100%;
+            height: 2px;
+            background: rgba(255,255,255,0.1);
+            margin-top: 20px;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .timer-bar {
+            width: 100%;
+            height: 100%;
+            background: var(--accent);
+            transform-origin: left;
+        }
+
+        .panel-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            opacity: 0.5;
+            font-size: 1.2rem;
+        }
+
+        .category-tag {
+            display: inline-block;
+            padding: 4px 10px;
+            background: var(--accent);
+            color: var(--bg);
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            font-weight: 700;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+
+        h2 { font-size: 1.8rem; margin-bottom: 15px; font-weight: 600; }
+        .description { font-size: 1rem; line-height: 1.6; opacity: 0.8; margin-bottom: 20px; }
+        .meta-info { border-top: 1px solid var(--glass-border); padding-top: 15px; font-size: 0.85rem; opacity: 0.6; }
+        .meta-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+
+        /* Final Screen */
+        #final-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(3, 3, 3, 0.98);
+            backdrop-filter: blur(50px);
+            z-index: 500;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent) transparent;
+        }
+
+        #final-screen.active { opacity: 1; pointer-events: auto; }
+
+        .final-grid {
+            display: flex;
+            width: 100%;
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 80px 60px;
+            gap: 80px;
+            align-items: flex-start;
+        }
+
+        .reflection-text { 
+            flex: 1; 
+            max-width: 1200px; 
+            color: #eee;
+            padding-bottom: 200px;
+        }
+        
+        .reflection-section { margin-bottom: 80px; }
+        .reflection-text h1 { font-size: 4rem; margin-bottom: 40px; font-family: var(--font-mono); color: var(--accent); }
+        .reflection-text h2 { font-size: 2rem; margin-top: 60px; margin-bottom: 25px; color: white; border-left: 4px solid var(--accent); padding-left: 20px; }
+        .reflection-text h3 { font-size: 1.3rem; margin-top: 30px; margin-bottom: 15px; color: var(--accent); opacity: 0.9; }
+        .reflection-text p { font-size: 1.1rem; line-height: 1.8; opacity: 0.8; margin-bottom: 25px; }
+        .reflection-text ul { list-style: none; padding: 0; margin-bottom: 30px; }
+        .reflection-text li { margin-bottom: 12px; padding-left: 20px; position: relative; opacity: 0.8; line-height: 1.6; }
+        .reflection-text li::before { content: '>'; position: absolute; left: 0; color: var(--accent); }
+
+        .pdf-image {
+            width: 100%;
+            border-radius: 12px;
+            margin: 30px 0;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+
+        #radar-sticky-box {
+            position: sticky;
+            top: 40px;
+            width: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        #radar-container {
+            width: 400px;
+            height: 400px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .radar-svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        .radar-label {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            fill: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.8;
+        }
+
+        /* Intro Screen */
+        #intro {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1s ease;
+        }
+
+        .intro-title { font-family: var(--font-mono); font-size: 3rem; font-weight: 700; margin-bottom: 20px; letter-spacing: -2px; }
+        .intro-subtitle { font-size: 1.2rem; opacity: 0.6; margin-bottom: 40px; }
+        .start-btn { background: transparent; border: 1px solid var(--accent); color: var(--accent); padding: 15px 40px; font-family: var(--font-mono); font-size: 1rem; letter-spacing: 2px; cursor: pointer; transition: all 0.3s ease; border-radius: 50px; }
+        .start-btn:hover { background: var(--accent); color: var(--bg); box-shadow: 0 0 30px rgba(0, 255, 204, 0.3); }
+
+        @media (max-width: 768px) {
+            .final-grid { flex-direction: column; align-items: center; text-align: left; }
+            .reflection-text h1 { font-size: 2.5rem; }
+            #content-panel { width: calc(100% - 40px); right: 20px; }
+            #radar-sticky-box { position: relative; top: 0; width: 100%; order: -1; margin-bottom: 40px; }
+        }
+
+        .axis-label {
+            position: fixed;
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            pointer-events: none;
+            z-index: 5;
+            white-space: nowrap;
+            opacity: 0.6;
+        }
+
+        #reload-container {
+            position: fixed;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            text-align: center;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .reload-text {
+            font-family: var(--font-mono);
+            font-size: 0.6rem;
+            color: var(--accent);
+            margin-bottom: 8px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            opacity: 0.7;
+        }
+        .reload-bar-bg {
+            width: 100%;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        #reload-bar-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 100%;
+            background: var(--accent);
+            transform: scaleX(1);
+            transform-origin: left;
+            transition: opacity 0.3s;
+        }
+        .reload-ready {
+            box-shadow: 0 0 15px var(--accent);
+            animation: pulse-ready 1s infinite;
+        }
+        @keyframes pulse-ready {
+            0% { opacity: 0.8; }
+            50% { opacity: 1; }
+            100% { opacity: 0.8; }
+        }
+
+        #lock-on {
+            position: fixed;
+            width: 45px;
+            height: 45px;
+            border: 1px solid var(--accent);
+            border-radius: 4px;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 10px rgba(0, 255, 204, 0.2);
+        }
+        #lock-on::before {
+            content: '';
+            width: 4px;
+            height: 4px;
+            background: var(--accent);
+            border-radius: 50%;
+            box-shadow: 0 0 5px var(--accent);
+        }
+        .lock-on-corner {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border: 1px solid var(--accent);
+        }
+        .tl { top: -2px; left: -2px; border-right: none; border-bottom: none; }
+        .tr { top: -2px; right: -2px; border-left: none; border-bottom: none; }
+        .bl { bottom: -2px; left: -2px; border-right: none; border-top: none; }
+        .br { bottom: -2px; right: -2px; border-left: none; border-top: none; }
+    </style>
+</head>
+<body>
+
+    <div id="intro">
+        <div class="intro-title">LATENTSPACE.CV</div>
+        <div class="intro-subtitle">Initialiseer je profiel door activiteitsintegratie</div>
+        <button class="start-btn" id="start-btn">OPSTARTEN</button>
+    </div>
+
+    <div id="lock-on">
+        <div class="lock-on-corner tl"></div>
+        <div class="lock-on-corner tr"></div>
+        <div class="lock-on-corner bl"></div>
+        <div class="lock-on-corner br"></div>
+    </div>
+
+    <div id="overlay">
+        <div id="compass-container">
+            <div class="compass-center"></div>
+            <div id="compass-strip"></div>
+        </div>
+        <header>
+            <div class="logo">latentspace.cv</div>
+            <div class="stats">
+                <div class="stat-item">GEÏNTEGREERDE FRAGMENTEN</div>
+                <div class="stat-value" id="count-value">0 / 15</div>
+                <div class="stat-item" style="margin-top: 15px;">PROFIEL CAPACITEIT</div>
+                <div class="stat-value" id="growth-value">0.0%</div>
+                <div class="stat-item" style="margin-top: 15px;">DREIGINGSNIVEAU</div>
+                <div class="stat-value" id="threat-value">NOMINAAL</div>
+            </div>
+        </header>
+
+        <footer>
+            <div class="instructions">
+                [WASD / PIELTJES] Navigeren<br>
+                [CLICK] Data Oogsten<br>
+                [SHIFT] Boost
+            </div>
+            <div class="logo" style="opacity: 0.2; font-size: 0.7rem;">TEOMAN AKGUN &copy; 2026</div>
+        </footer>
+    </div>
+
+    <div id="final-screen">
+        <div class="final-grid">
+            <div class="reflection-text">
+                <div class="reflection-section">
+                    <div class="category-tag" style="background: white; color: black; margin-bottom: 20px;">Systeem Geïntegreerd</div>
+                    <h1>PORTFOLIO I-TALENT</h1>
+                    <p style="font-size: 1.5rem; color: var(--accent);">Teoman Akgun</p>
+                </div>
+
+                <div class="reflection-section">
+                    <h2>1. Voorstelling</h2>
+                    <p>
+                        Mijn passie voor technologie begon toen ik als 8-jarige oplossingen zocht om Minecraft zonder budget te kunnen spelen. 
+                        Wat begon met het modden van een game en het oplossen van IT-problemen voor familie, evolueerde al snel naar het bouwen van websites 
+                        en het leren van programmeertalen door er simpelweg in te vliegen en fouten te durven maken.
+                    </p>
+                    <p>
+                        Ik ben een uiterst gedreven student-zelfstandige met een technische, maar vooral ondernemende mindset. Mijn fundamenten liggen in de 
+                        Technische Wetenschappen (STEM met een sterke praktische focus). Naast IT ben ik breed geïnteresseerd in hoe technologie de wereld beïnvloedt. 
+                        Ik zoek bewust kennis buiten mijn directe vakgebied, bijvoorbeeld op conferenties rond AI for the common good (FARI) of geopolitieke 
+                        digitalisering binnen de EU (DIGITALEUROPE). Ik zie de technische wereld niet in een vacuüm, maar in een bredere maatschappelijke en politieke context.
+                    </p>
+                    <p>
+                        Mijn leertraject is onconventioneel en sterk praktijkgericht geweest, wat heeft geresulteerd in een brug tussen techniek en business.
+                    </p>
+                    <ul>
+                        <li><strong>Technisch & Business:</strong> Ik heb productie-ervaring in full-stack web development en de zakelijke kant daarvan. Daarnaast heb ik een sterke, diepgaande expertise opgebouwd in AI: GenAI, language models, agentic AI en de hardware-kant (met een sterke voorkeur voor lokale AI).</li>
+                        <li><strong>Thalento-profiel:</strong> Mijn dominante cluster is overduidelijk 'DOEN: Resultaat-gericht'. Ik ben dynamisch, volhardend en sterk gefocust op het realiseren van concrete doelen en het aangaan van betekenisvolle uitdagingen. Dit is de motor waardoor ik zware combinaties aankan, zoals mijn huidige voltijdse stage bij ASML combineren met mijn eigen onderneming en projecten.</li>
+                    </ul>
+                    <p>
+                        Ik ben perfect in staat om een idee vanaf de grond op te bouwen, de nodige technologieën (zowel web als AI) toe te passen, en dit om te zetten in een zakelijk project. 
+                        Mijn einddoel is een eigen bedrijf; daarvoor heb ik recent de domeinnaam <strong>reclipse.ai</strong> al geregistreerd.
+                    </p>
+                    <p>
+                        Over vijf jaar zie ik mezelf in een mooi appartement in Liverpool of Manchester. Ik ben tegen die tijd getrouwd met mijn huidige verloofde, 
+                        en al mijn energie en tijd gaan naar het succesvol uitbouwen en leiden van mijn eigen tech-onderneming.
+                    </p>
+                </div>
+
+                <div class="reflection-section">
+                    <h2>2. Overzicht activiteiten</h2>
+                    <h3>2.1 Verplichte activiteiten</h3>
+                    <ul>
+                        <li><strong>Seminaries:</strong> Uncanny (AI Image Generation), Refleqt (Performance testing), Ericsson (The path to 6G), AppFoundry (Rendering 3D in web), Jackie Janssen (AI Herontdekking), IBM (Quantum computing), Sarah Swaenepoel (Ondernemende studenten), Equans (Pentesting).</li>
+                        <li><strong>Innovatie:</strong> Hackathon: Hack The Future, Excellentieprogramma (Corda Arena VR).</li>
+                        <li><strong>Persoonlijke ontwikkeling:</strong> Projectweek 2TIN (Kernkwadranten & Softskills), POP-sessies (Brein aan het werk, POPping: ABC's van zelfinzicht, My Team and I).</li>
+                        <li><strong>Internationalisering:</strong> Stage ASML (Veldhoven, Nederland).</li>
+                    </ul>
+                    
+                    <h3>2.2 Extra activiteiten</h3>
+                    <ul>
+                        <li><strong>Seminaries:</strong> Gluo (SecDevOps), Inetum (UX/UI).</li>
+                        <li><strong>Innovatie:</strong> Vlaamse Programmeerwedstrijd, AI Hackathon ASML.</li>
+                        <li><strong>Persoonlijke ontwikkeling:</strong> Conferentie FARI, Forum Global’s International AI Summit, Conferentie DIGITALEUROPE, Vrijwilliger vertaler (Umar van/from Akko), Onderzoek AI model architectuur, Verloving in Antalya.</li>
+                    </ul>
+                </div>
+
+                <div class="reflection-section">
+                    <h2>3. Selectie van activiteiten</h2>
+                    
+                    <h3>3.1 Hackathon: Hack The Future</h3>
+                    <img src="assets/images/img-019.png" class="pdf-image" alt="Hack The Future Stage">
+                    <p>
+                        Bij mijn aankomst op de hackathon werd ik meteen gegrepen door de indrukwekkende setting; de grootte van het gebouw en de gedetailleerde decoratie 
+                        zorgden voor een sfeer van innovatie en adrenaline. Ik was vastbesloten om het podium te behalen en een echte band op te bouwen met mijn teamgenoot, Safri Singh.
+                    </p>
+                    <p>
+                        <strong>Het Project: Leviathan’s Ledger</strong><br>
+                        De uitdaging bestond uit het digitaliseren van eeuwenoude scheepslogboeken via AI en OCR-technieken. Met Gemini Flash LLM (context-window van 1 miljoen tokens) 
+                        konden we grote hoeveelheden pagina’s tegelijk verwerken. We bouwden een interactieve wereldbol waarop de trajecten van de schepen zichtbaar waren. 
+                        Dit leverde ons de publieksprijs op.
+                    </p>
+                    <img src="assets/images/img-024.png" class="pdf-image" alt="Hack The Future Globe">
+                    
+                    <h3>3.2 Excellentieprogramma: Corda Arena VR</h3>
+                    <img src="assets/images/img-029.png" class="pdf-image" alt="Corda Arena VR Team">
+                    <p>
+                        De Corda Arena moet een baanbrekende venue worden. De doelstelling was om een high-fidelity VR-ervaring te creëren voor potentiële klanten zoals Tesla. 
+                        We ontwikkelden een ecosysteem bestaande uit een desktop-configurator en een VR-applicatie voor de Meta Quest 3.
+                    </p>
+                    <p>
+                        Een technische doorbraak was de implementatie van hand-tracking en een custom Java-plugin die de transfertijd van configuratiebestanden 
+                        verkortte van 25 seconden naar slechts 1,5 seconde. De integratie van een humanoid Tesla-robot op het podium diende als bewijsvoering voor de innovatieve kracht.
+                    </p>
+                    <img src="assets/images/img-030.png" class="pdf-image" alt="VR Interface">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <img src="assets/images/img-033.png" class="pdf-image" style="margin:0">
+                        <img src="assets/images/img-034.png" class="pdf-image" style="margin:0">
+                    </div>
+                    <img src="assets/images/img-035.png" class="pdf-image" alt="Corda Arena Scenery">
+
+                    <h3>3.3 Onderzoek AI model architectuur</h3>
+                    <img src="assets/images/img-040.png" class="pdf-image" alt="GPU Cluster Setup">
+                    <p>
+                        Dit project focuste op de ontwikkeling van een geavanceerd neuraal spraaksynthesesysteem. Het streeft naar audio van professionele kwaliteit (44.1kHz) 
+                        via een innovatieve architectuur gebaseerd op ultra-lage frame rates (11Hz).
+                    </p>
+                    <p>
+                        Ik trainde een 3B-parameter LLM backbone in combinatie met een Flow Matching Transformer head. Een cruciale mijlpaal was het optimaliseren 
+                        van het trainingsproces voor NVIDIA RTX 2080 Ti GPU's met een specifieke 22GB VRAM-modificatie op een lokaal DIY GPU-cluster. 
+                        Ik verwerkte meer dan 3.000 uur aan audio om de karakteristieken van elke stem te kunnen herkennen.
+                    </p>
+                    <img src="assets/images/img-043.png" class="pdf-image" alt="Whisper Analysis">
+                    <img src="assets/images/img-044.png" class="pdf-image" alt="Latent Analysis">
+                    <img src="assets/images/img-047.png" class="pdf-image" alt="Temporal Dynamics">
+
+                    <h3>3.4 Verloving</h3>
+                    <img src="assets/images/img-057.png" class="pdf-image" alt="Verloving Antalya">
+                    <p>
+                        In september 2025 heb ik in Antalya mijn partner ten huwelijk gevraagd. Dit markeert een belangrijk keerpunt: ik laat de vrijblijvendheid van 
+                        mijn jeugd achter me en neem zelf de regie in handen. Deze stap geeft me enorme rust en focus; alles wat ik nu leer en bouw, 
+                        draait om onze gedeelde toekomst.
+                    </p>
+                    <img src="assets/images/img-061.png" class="pdf-image" alt="Toekomst">
+                </div>
+
+                <div class="reflection-section">
+                    <h2>4. Eindreflectie</h2>
+                    <p>
+                        Als ik terugkijk op mijn traject binnen I-Talent en mijn opleiding aan PXL, kan ik met overtuiging zeggen dat mijn doelen ruimschoots zijn bereikt. 
+                        Ik begon als een gepassioneerde student die vooral zelfstandig de technische diepte indook. Dankzij het Excellentieprogramma en mijn stage bij ASML 
+                        ben ik getransformeerd tot een verbindende tech-ondernemer.
+                    </p>
+                    <p>
+                        Mijn grootste leerervaring was het besef dat technische excellentie pas écht impact maakt wanneer het gekoppeld wordt aan een feilloze teamdynamiek 
+                        en een zakelijke visie. Ik combineer onvermoeibare volharding met een sterke technische wendbaarheid.
+                    </p>
+                    <p>
+                        In deze voortdurende evolutie vormt de X-Factor van PXL een duidelijke rode draad. Mijn (em)passie is de brandstof die me tot diep in de nacht 
+                        aan projecten laat werken. Professioneel weiger ik me te conformeren aan een klassieke loopbaan; in plaats daarvan investeer ik al mijn tijd in 
+                        het succesvol uitbouwen van <strong>reclipse.ai</strong>.
+                    </p>
+                </div>
+
+                <div class="meta-info">
+                    <div class="meta-row"><span>Focus</span><span>Agentic AI & World Models</span></div>
+                    <div class="meta-row"><span>Status</span><span>StudentOndernemer</span></div>
+                </div>
+                <button class="start-btn" style="margin-top:40px; width: 100%;" onclick="window.location.reload()">HER-KALIBREREN</button>
+            </div>
+
+            <div id="radar-sticky-box">
+                <div id="radar-container"></div>
+                <div style="margin-top: 20px; font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); opacity: 0.5;">
+                    INTEGRATED DNA PROFILE
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="reload-container">
+        <div class="reload-text" id="reload-status">Wapen Gereed</div>
+        <div class="reload-bar-bg">
+            <div id="reload-bar-fill"></div>
+        </div>
+    </div>
+
+    <div id="content-panel">
+        <button class="panel-close" id="panel-close">&times;</button>
+        <div id="panel-content"></div>
+    </div>
+
+    <canvas id="webgl"></canvas>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.9.1/gsap.min.js"></script>
+
+    <script>
+        class AudioManager {
+            constructor() {
+                this.ctx = null;
+                this.musicInterval = null;
+            }
+
+            init() {
+                if (this.ctx) return;
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                this.startAmbientMusic();
+            }
+
+            stopMusic() {
+                if (this.musicInterval) clearTimeout(this.musicInterval);
+            }
+
+            startAmbientMusic() {
+                const playPad = (freq, time, duration, vol) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, time);
+                    gain.gain.setValueAtTime(0, time);
+                    gain.gain.linearRampToValueAtTime(vol, time + duration * 0.3);
+                    gain.gain.linearRampToValueAtTime(0, time + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(time);
+                    osc.stop(time + duration);
+                };
+
+                const progression = [
+                    [110.00, 130.81, 164.81], // Am
+                    [87.31, 110.00, 130.81],  // F
+                    [98.00, 123.47, 146.83],  // G
+                    [82.41, 103.83, 123.47]   // E
+                ];
+
+                let step = 0;
+                const schedule = () => {
+                    const now = this.ctx.currentTime;
+                    const chord = progression[step % progression.length];
+                    chord.forEach((freq, i) => {
+                        playPad(freq * 0.5, now, 6, 0.02); // Deep bass
+                        if (Math.random() > 0.3) playPad(freq * 2, now + i * 0.5, 4, 0.01); // Higher texture
+                    });
+                    step++;
+                    this.musicInterval = setTimeout(schedule, 5000);
+                };
+                schedule();
+            }
+
+            playShoot() {
+                if (!this.ctx) return;
+                const t = this.ctx.currentTime;
+                
+                // Layer 1: Square drop
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(440, t);
+                osc.frequency.exponentialRampToValueAtTime(110, t + 0.1);
+                gain.gain.setValueAtTime(0.04, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(t + 0.1);
+
+                // Layer 2: Fast pulse click
+                const osc2 = this.ctx.createOscillator();
+                const gain2 = this.ctx.createGain();
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(880, t);
+                gain2.gain.setValueAtTime(0.03, t);
+                gain2.gain.linearRampToValueAtTime(0, t + 0.02);
+                osc2.connect(gain2);
+                gain2.connect(this.ctx.destination);
+                osc2.start();
+                osc2.stop(t + 0.02);
+            }
+
+            playHit() {
+                if (!this.ctx) return;
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(600, t);
+                osc.frequency.linearRampToValueAtTime(900, t + 0.05);
+                gain.gain.setValueAtTime(0.04, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(t + 0.05);
+            }
+
+            playExplosion() {
+                if (!this.ctx || this.ctx.state === 'suspended') return;
+                const t = this.ctx.currentTime;
+                
+                // Layer 1: White Noise
+                const bufferSize = this.ctx.sampleRate * 0.4;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const source = this.ctx.createBufferSource();
+                source.buffer = buffer;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(1500, t);
+                filter.frequency.exponentialRampToValueAtTime(40, t + 0.4);
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.12, t);
+                gain.gain.linearRampToValueAtTime(0, t + 0.4);
+                source.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                source.start();
+
+                // Layer 2: Low Thump
+                const thump = this.ctx.createOscillator();
+                const tGain = this.ctx.createGain();
+                thump.type = 'triangle';
+                thump.frequency.setValueAtTime(100, t);
+                thump.frequency.exponentialRampToValueAtTime(40, t + 0.2);
+                tGain.gain.setValueAtTime(0.1, t);
+                tGain.gain.linearRampToValueAtTime(0, t + 0.2);
+                thump.connect(tGain);
+                tGain.connect(this.ctx.destination);
+                thump.start();
+                thump.stop(t + 0.2);
+            }
+
+            playTargetExplosion() {
+                if (!this.ctx || this.ctx.state === 'suspended') return;
+                const t = this.ctx.currentTime;
+                
+                // Layer 1: Heavy White Noise
+                const bufferSize = this.ctx.sampleRate * 0.8;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const source = this.ctx.createBufferSource();
+                source.buffer = buffer;
+                
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(2000, t);
+                filter.frequency.exponentialRampToValueAtTime(20, t + 0.8);
+                
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.3, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.8);
+                
+                source.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                source.start();
+
+                // Layer 2: Deep Sub Thump
+                const sub = this.ctx.createOscillator();
+                const sGain = this.ctx.createGain();
+                sub.type = 'sine';
+                sub.frequency.setValueAtTime(120, t);
+                sub.frequency.exponentialRampToValueAtTime(30, t + 0.5);
+                sGain.gain.setValueAtTime(0.4, t);
+                sGain.gain.linearRampToValueAtTime(0, t + 0.5);
+                sub.connect(sGain);
+                sGain.connect(this.ctx.destination);
+                sub.start();
+                sub.stop(t + 0.5);
+
+                // Layer 3: High Frequency Resonance
+                const resonance = this.ctx.createOscillator();
+                const rGain = this.ctx.createGain();
+                resonance.type = 'square';
+                resonance.frequency.setValueAtTime(1000, t);
+                resonance.frequency.exponentialRampToValueAtTime(200, t + 0.2);
+                rGain.gain.setValueAtTime(0.05, t);
+                rGain.gain.linearRampToValueAtTime(0, t + 0.2);
+                resonance.connect(rGain);
+                rGain.connect(this.ctx.destination);
+                resonance.start();
+                resonance.stop(t + 0.2);
+            }
+
+            playDamage() {
+                if (!this.ctx) return;
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(100, t);
+                osc.frequency.linearRampToValueAtTime(20, t + 0.3);
+                // Bitcrush-like vibrato
+                const lfo = this.ctx.createOscillator();
+                const lfoGain = this.ctx.createGain();
+                lfo.frequency.value = 30;
+                lfoGain.gain.value = 20;
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc.frequency);
+                lfo.start();
+                
+                gain.gain.setValueAtTime(0.1, t);
+                gain.gain.linearRampToValueAtTime(0, t + 0.3);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(t + 0.3);
+                lfo.stop(t + 0.3);
+            }
+
+            playWinTune() {
+                if (!this.ctx) return;
+                this.stopMusic();
+                const t = this.ctx.currentTime;
+                const notes = [261.63, 329.63, 392.00, 493.88, 523.25, 659.25, 783.99]; // C4, E4, G4, B4, C5, E5, G5
+                
+                notes.forEach((freq, i) => {
+                    const time = t + i * 0.15;
+                    const duration = 2.0;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, time);
+                    gain.gain.setValueAtTime(0, time);
+                    gain.gain.linearRampToValueAtTime(0.05, time + 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(time);
+                    osc.stop(time + duration);
+                });
+            }
+        }
+
+        /**
+         * DIMENSIES: [AI, Tech, Business, Creative, SoftSkills]
+         */
+        const portfolioData = [
+            { id: 'htf', category: 'Innovatie', title: 'Hack The Future: Leviathan’s Ledger', desc: 'Digitalisering van eeuwenoude scheepslogboeken via Gemini Flash LLM. Publieksprijs gewonnen met een interactieve 3D wereldbol en Kapitein-chatbot.', skills: [0.9, 0.8, 0.0, 0.0, 0.9] },
+            { id: 'vr-corda', category: 'Excellentie', title: 'Corda Arena VR', desc: 'High-fidelity VR-ervaring voor Meta Quest 3. Ontwikkeling van hand-tracking, multi-player functionaliteit en een custom Java-plugin voor snelle data-overdracht.', skills: [0.0, 0.9, 0.0, 0.9, 0.0] },
+            { id: 'tts-research', category: 'Research', title: 'TTS Neurale Architectuur', desc: 'Onderzoek naar 44.1kHz Text-to-Speech via VibeVoice en CoDiCodec. Getraind op een lokaal DIY GPU-cluster met Flow-Matching technologie.', skills: [1.0, 0.9, 0.0, 0.0, 0.0] },
+            { id: 'asml', category: 'Professioneel', title: 'ASML Stage', desc: 'AI-stage in lithografie bij ASML Veldhoven. Samenwerking in een multicultureel team en bijdragen aan complexe AI-projecten binnen de organisatie.', skills: [0.0, 0.8, 0.7, 0.0, 0.9] },
+            { id: 'seminar-threejs', category: 'Seminar', title: 'AppFoundry: ThreeJS', desc: 'Verdieping in 3D Web Rendering van low to high fidelity. De basis voor de visuele kracht van dit portfolio.', skills: [0.0, 0.9, 0.0, 0.9, 0.0] },
+            { id: 'seminar-ai', category: 'Seminar', title: 'Uncanny: GenAI', desc: 'Geavanceerde workflows met ComfyUI, LoRA en CivitAI voor het genereren van hoogwaardige AI-afbeeldingen.', skills: [0.9, 0.0, 0.0, 0.9, 0.0] },
+            { id: 'seminar-quantum', category: 'Seminar', title: 'IBM Quantum', desc: 'Verkenning van Quantum Computing en Qiskit. Focus op de toekomst van encryptie en algoritmische doorbraken.', skills: [0.8, 0.9, 0.0, 0.0, 0.0] },
+            { id: 'personal-engagement', category: 'Persoonlijk', title: 'De Verloving', desc: 'Een belangrijk keerpunt in Antalya. De keuze om zelf de regie in handen te nemen en samen een ondernemende toekomst op te bouwen.', skills: [0.0, 0.0, 0.8, 0.0, 1.0] },
+            { id: 'fari', category: 'Kennis', title: 'FARI: AI for Common Good', desc: 'Ethische conferentie over de impact van autonome agents op de samenleving. Focus op AI, robots en menselijke interactie.', skills: [0.0, 0.0, 0.8, 0.0, 0.9] },
+            { id: 'digital-europe', category: 'Professioneel', title: 'Masters of Digital 2026', desc: 'Conferentie over Europese politiek en wereldwijde tech-leiderschap, bezocht als onderdeel van mijn traject bij ASML.', skills: [0.0, 0.0, 1.0, 0.0, 0.9] },
+            { id: 'translation', category: 'Vrijwilliger', title: 'Poëzie Vertaling', desc: 'Vrijwillige vertaling van het kunst- en gedichtenboek "Umar van/from Akko" van het Engels naar het Nederlands.', skills: [0.0, 0.0, 0.0, 1.0, 0.8] },
+            { id: 'minecraft', category: 'Roots', title: 'Minecraft Modding', desc: 'Mijn passie begon op 8-jarige leeftijd. Het oplossen van IT-problemen door simpelweg te modden en te leren door te doen.', skills: [0.0, 0.8, 0.0, 0.9, 0.0] },
+            { id: 'pentesting', category: 'Seminar', title: 'Equans Pentesting', desc: 'Inzicht in de wereld van offensieve beveiliging en het vinden van kwetsbaarheden in complexe systemen.', skills: [0.0, 0.9, 0.0, 0.0, 0.7] },
+            { id: 'uxui', category: 'Seminar', title: 'Inetum UX/UI', desc: 'Het overbruggen van complexe backends naar intuïtieve gebruikerservaringen en moderne interfaces.', skills: [0.0, 0.0, 0.7, 1.0, 0.0] },
+            { id: '6g', category: 'Seminar', title: 'Ericsson: 6G', desc: 'De weg naar 6G en de toekomst van mobiele data. Hoe nieuwe technologieën onze wereld zullen vormgeven.', skills: [0.0, 1.0, 0.9, 0.0, 0.0] }
+        ];
+
+        class LatentSpace {
+            constructor() {
+                this.canvas = document.querySelector('#webgl');
+                this.scene = new THREE.Scene();
+                this.width = window.innerWidth;
+                this.height = window.innerHeight;
+                
+                this.camera = new THREE.PerspectiveCamera(60, this.width / this.height, 0.1, 2000);
+                this.camera.position.set(0, 120, 40);
+
+                this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
+                this.renderer.setSize(this.width, this.height);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+                this.nodes = [];
+                this.bullets = [];
+                this.enemies = [];
+                this.enemyBullets = [];
+                this.activePanel = { node: null, element: document.querySelector('#content-panel') };
+                
+                this.collectedCount = 0;
+                this.currentSkills = [0.1, 0.1, 0.1, 0.1, 0.1];
+                this.targetSkills = [0.1, 0.1, 0.1, 0.1, 0.1];
+                
+                this.raycaster = new THREE.Raycaster();
+                this.mouse = new THREE.Vector2();
+                this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+                this.mouseWorld = new THREE.Vector3();
+                this.keys = {};
+                
+                // Physics & Camera
+                this.velocity = new THREE.Vector3();
+                this.acceleration = 0.06;
+                this.friction = 0.94;
+                
+                this.cameraAngle = 0;
+                this.cameraRotationVelocity = 0;
+                this.cameraRotationAccel = 0.002;
+                this.cameraRotationFriction = 0.92;
+                this.cameraDist = 130;
+
+                this.canShoot = false;
+                this.reloadTime = 200; 
+                this.lastShotTime = performance.now();
+
+                this.shakeIntensity = 0;
+                this.isMouseDown = false;
+                this.audio = new AudioManager();
+                
+                this.init();
+            }
+
+            init() {
+                this.addLights();
+                this.createEnvironment();
+                this.createPlayer();
+                this.createNodes();
+                this.bindEvents();
+                this.animate();
+            }
+
+            addLights() {
+                this.scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+                this.pointLight = new THREE.PointLight(0x00ffcc, 2.5, 600);
+                this.scene.add(this.pointLight);
+            }
+
+            createEnvironment() {
+                const geo = new THREE.BufferGeometry();
+                const pos = new Float32Array(5000 * 3);
+                for(let i=0; i<5000*3; i++) pos[i] = (Math.random() - 0.5) * 3500;
+                geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+                this.scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 1.5, color: 0xffffff, transparent: true, opacity: 0.15 })));
+                
+                const grid = new THREE.GridHelper(5000, 100, 0x1a1a1a, 0x0a0a0a);
+                grid.position.y = -2;
+                this.scene.add(grid);
+            }
+
+            createPlayer() {
+                this.playerGroup = new THREE.Group();
+                const shipGeo = new THREE.ConeGeometry(1.2, 3, 3);
+                shipGeo.rotateX(Math.PI * 0.5);
+                this.ship = new THREE.Mesh(shipGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.9, roughness: 0.1 }));
+                this.playerGroup.add(this.ship);
+
+                const orbGeo = new THREE.SphereGeometry(2, 32, 32);
+                this.orb = new THREE.Mesh(orbGeo, new THREE.MeshStandardMaterial({ color: 0x00ffcc, transparent: true, opacity: 0.05, side: THREE.DoubleSide }));
+                this.playerGroup.add(this.orb);
+
+                this.radarGroup = new THREE.Group();
+                this.playerGroup.add(this.radarGroup);
+                this.createRadar();
+
+                this.scene.add(this.playerGroup);
+            }
+
+            createRadar() {
+                const axes = 5;
+                const radius = 15; // Massive orb radius
+                this.radarGroup.rotation.x = Math.PI / 2; // Flat on X-Z plane
+                
+                const material = new THREE.LineBasicMaterial({ color: 0x00ffcc, transparent: true, opacity: 0.15 });
+                for(let i=0; i<axes; i++) {
+                    const angle = (i / axes) * Math.PI * 2;
+                    const pts = [new THREE.Vector3(0,0,0), new THREE.Vector3(Math.cos(angle)*radius, Math.sin(angle)*radius, 0)];
+                    this.radarGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), material));
+                }
+
+                // Outer Hexagonal/Pentagonal Ring
+                const ringPts = [];
+                for(let i=0; i<=axes; i++) {
+                    const angle = (i / axes) * Math.PI * 2;
+                    ringPts.push(new THREE.Vector3(Math.cos(angle)*radius, Math.sin(angle)*radius, 0));
+                }
+                const ring = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ringPts), new THREE.LineBasicMaterial({ color: 0x00ffcc, transparent: true, opacity: 0.2 }));
+                this.radarGroup.add(ring);
+
+                this.skillGeo = new THREE.BufferGeometry();
+                this.skillMat = new THREE.MeshBasicMaterial({ 
+                    color: 0x00ffcc, 
+                    transparent: true, 
+                    opacity: 0.4, 
+                    side: THREE.DoubleSide,
+                    blending: THREE.AdditiveBlending 
+                });
+                this.skillWire = new THREE.LineLoop(this.skillGeo, new THREE.LineBasicMaterial({ 
+                    color: 0xffffff, 
+                    transparent: true, 
+                    opacity: 0.8,
+                    blending: THREE.AdditiveBlending 
+                }));
+                
+                // Axis Labels
+                const labels = ['AI', 'Tech', 'Business', 'Creative', 'Soft Skills'];
+                this.axisLabels = [];
+                labels.forEach((text, i) => {
+                    const el = document.createElement('div');
+                    el.className = 'axis-label';
+                    el.innerText = text;
+                    document.body.appendChild(el);
+                    this.axisLabels.push({ element: el, angle: (i / axes) * Math.PI * 2 });
+                });
+
+                this.radarGroup.add(new THREE.Mesh(this.skillGeo, this.skillMat), this.skillWire);
+                this.updateRadarGeometry();
+            }
+
+            updateRadarGeometry() {
+                const pts = [];
+                const axes = 5;
+                const radius = 15;
+                for(let i=0; i<axes; i++) {
+                    const angle = (i / axes) * Math.PI * 2;
+                    const val = (0.1 + this.currentSkills[i] * 0.9) * radius;
+                    pts.push(new THREE.Vector3(Math.cos(angle)*val, Math.sin(angle)*val, 0));
+                }
+                this.skillGeo.setFromPoints(pts);
+                const indices = [];
+                for (let i = 1; i < axes - 1; i++) indices.push(0, i, i + 1);
+                this.skillGeo.setIndex(indices);
+            }
+
+            createNodes() {
+                portfolioData.forEach((data, i) => {
+                    const group = new THREE.Group();
+                    const geo = new THREE.IcosahedronGeometry(3, 0);
+                    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.6 });
+                    group.add(new THREE.Mesh(geo, mat));
+
+                    // Add Massive Glowing Aura
+                    const auraGeo = new THREE.SphereGeometry(25, 32, 32);
+                    const auraMat = new THREE.MeshBasicMaterial({ 
+                        color: 0x00ffcc, 
+                        transparent: true, 
+                        opacity: 0.08, 
+                        side: THREE.BackSide,
+                        blending: THREE.AdditiveBlending 
+                    });
+                    const aura = new THREE.Mesh(auraGeo, auraMat);
+                    group.add(aura);
+
+                    // Core Glow
+                    const coreGlowGeo = new THREE.SphereGeometry(8, 16, 16);
+                    const coreGlowMat = new THREE.MeshBasicMaterial({ 
+                        color: 0x00ffcc, 
+                        transparent: true, 
+                        opacity: 0.15,
+                        blending: THREE.AdditiveBlending 
+                    });
+                    const coreGlow = new THREE.Mesh(coreGlowGeo, coreGlowMat);
+                    group.add(coreGlow);
+
+                    const angle = (i / portfolioData.length) * Math.PI * 2;
+                    const r = 120 + Math.random() * 180; // Balanced radius: 120 to 300
+                    group.position.set(Math.cos(angle)*r, 0, Math.sin(angle)*r);
+                    group.userData = { 
+                        ...data, 
+                        captured: false, 
+                        hp: 2,
+                        maxHp: 2,
+                        originalPos: group.position.clone(), 
+                        aura: aura,
+                        coreGlow: coreGlow,
+                        pulseOffset: Math.random() * Math.PI * 2,
+                        nextSpawnTime: performance.now() + 5000 + Math.random() * 10000,
+                        spawnedCount: 0 // Cap at 3
+                    };
+                    
+                    this.nodes.push(group);
+                    this.scene.add(group);
+                });
+            }
+
+            bindEvents() {
+                window.addEventListener('resize', () => {
+                    this.renderer.setSize(window.innerWidth, window.innerHeight);
+                    this.camera.aspect = window.innerWidth / window.innerHeight;
+                    this.camera.updateProjectionMatrix();
+                });
+                window.addEventListener('keydown', e => {
+                    this.keys[e.code] = true;
+                });
+                window.addEventListener('keyup', e => this.keys[e.code] = false);
+                window.addEventListener('mousemove', e => {
+                    this.mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                    this.mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                });
+                window.addEventListener('mousedown', () => this.isMouseDown = true);
+                window.addEventListener('mouseup', () => this.isMouseDown = false);
+                document.querySelector('#start-btn').addEventListener('click', () => {
+                    this.audio.init();
+                    gsap.to('#intro', { opacity: 0, duration: 1, onComplete: () => document.querySelector('#intro').style.display='none' });
+                });
+            }
+
+            shoot() {
+                if (!this.canShoot) return;
+                
+                this.canShoot = false;
+                this.lastShotTime = performance.now();
+                document.querySelector('#reload-status').innerText = 'Opladen...';
+                document.querySelector('#reload-bar-fill').classList.remove('reload-ready');
+                
+                this.audio.playShoot();
+
+                const bullet = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 8), new THREE.MeshBasicMaterial({ color: 0x00ffcc }));
+                bullet.position.copy(this.playerGroup.position);
+                
+                // Correct Forward: Direction from camera towards ship (into the screen)
+                const direction = new THREE.Vector3(
+                    -Math.sin(this.cameraAngle),
+                    0,
+                    -Math.cos(this.cameraAngle)
+                ).normalize();
+                
+                const targetObj = this.getPotentialTarget(direction);
+
+                bullet.userData = { direction, target: targetObj, life: 50, speed: 3.5, homingDelay: 15 };
+                this.bullets.push(bullet);
+                this.scene.add(bullet);
+            }
+
+            getPotentialTarget(direction) {
+                if (!direction) {
+                    direction = new THREE.Vector3(-Math.sin(this.cameraAngle), 0, -Math.cos(this.cameraAngle)).normalize();
+                }
+                
+                let targetObj = null;
+                let minScore = Infinity;
+
+                const potentialTargets = [
+                    ...this.nodes.filter(n => !n.userData.captured),
+                    ...this.enemies
+                ];
+
+                potentialTargets.forEach(obj => {
+                    const toObj = obj.position.clone().sub(this.playerGroup.position);
+                    const shipDist = toObj.length();
+                    const dot = toObj.normalize().dot(direction);
+                    
+                    if (dot > 0.4) {
+                        const lineDist = obj.position.clone().sub(this.playerGroup.position).projectOnVector(direction).sub(obj.position.clone().sub(this.playerGroup.position)).length();
+                        const score = lineDist + (shipDist * 0.1);
+                        
+                        if (score < minScore && shipDist < 450) { 
+                            minScore = score; 
+                            targetObj = obj; 
+                        }
+                    }
+                });
+                return targetObj;
+            }
+
+            spawnEnemy(parentNode) {
+                const geo = new THREE.IcosahedronGeometry(1.5, 0);
+                const mat = new THREE.MeshBasicMaterial({ color: 0xff3333, wireframe: true });
+                const enemy = new THREE.Mesh(geo, mat);
+                enemy.position.copy(parentNode.position);
+                enemy.userData = {
+                    parent: parentNode,
+                    velocity: new THREE.Vector3(),
+                    lastShootTime: 0,
+                    offset: Math.random() * Math.PI * 2
+                };
+                this.enemies.push(enemy);
+                parentNode.userData.spawnedCount++;
+                this.scene.add(enemy);
+            }
+
+            updateEnemies() {
+                const time = performance.now();
+                for (let i = this.enemies.length - 1; i >= 0; i--) {
+                    const e = this.enemies[i];
+                    
+                    // Move towards player with noise
+                    const toPlayer = this.playerGroup.position.clone().sub(e.position);
+                    const dist = toPlayer.length();
+                    toPlayer.normalize();
+
+                    // Semi-random jitter (Very Subtle)
+                    const drift = new THREE.Vector3(
+                        Math.sin(time * 0.002 + e.userData.offset),
+                        0,
+                        Math.cos(time * 0.002 + e.userData.offset)
+                    ).multiplyScalar(0.004);
+
+                    // 5x Slower attraction to player (scaled by difficulty)
+                    const speedMult = this.getDifficultyStats().speed;
+                    e.userData.velocity.add(toPlayer.multiplyScalar(0.003 * speedMult)).add(drift);
+                    e.userData.velocity.multiplyScalar(0.95); 
+                    e.position.add(e.userData.velocity);
+
+                    // Shoot at player (scaled by difficulty)
+                    const fireRateMult = this.getDifficultyStats().fireRate;
+                    const interval = 3000 / fireRateMult;
+                    if (dist < 100 && time - e.userData.lastShootTime > interval) {
+                        this.enemyShoot(e);
+                        e.userData.lastShootTime = time;
+                    }
+                }
+            }
+
+            getDifficultyStats() {
+                const count = this.collectedCount;
+                let stats = { fireRate: 1.0, speed: 1.0, maxEnemies: 3, spawnRate: 1.0, targetHp: 2, label: 'NOMINAAL' };
+                
+                if (count >= 1) { stats.fireRate = 1.2; stats.spawnRate = 1.2; }
+                if (count >= 2) { stats.fireRate = 1.4; stats.spawnRate = 1.5; stats.maxEnemies = 4; }
+                if (count >= 3) { stats.speed = 1.3; stats.fireRate = 1.6; stats.label = 'WAARSCHUWING'; }
+                if (count >= 4) { stats.fireRate = 1.8; stats.spawnRate = 2.0; }
+                if (count >= 5) { 
+                    stats.maxEnemies = 6; 
+                    stats.spawnRate = 2.5; 
+                    stats.targetHp = 3; 
+                    stats.speed = 1.8;
+                    stats.label = 'KRITIEK'; 
+                }
+                if (count >= 10) {
+                    stats.fireRate = 3.0;
+                    stats.speed = 2.5;
+                    stats.spawnRate = 4.0;
+                    stats.maxEnemies = 8;
+                    stats.targetHp = 5;
+                    stats.label = 'TERMINAL';
+                }
+                
+                return stats;
+            }
+
+            updateDifficultyUI() {
+                const stats = this.getDifficultyStats();
+                const el = document.querySelector('#threat-value');
+                if (el.innerText !== stats.label) {
+                    el.innerText = stats.label;
+                    gsap.fromTo(el, { color: '#ff3333' }, { color: 'var(--accent)', duration: 2 });
+                    // Visual pulse on milestone
+                    gsap.fromTo(el, { scale: 1.5 }, { scale: 1, duration: 1, ease: "expo.out" });
+
+                    // Update existing targets HP if needed
+                    this.nodes.forEach(n => {
+                        if (!n.userData.captured) {
+                            n.userData.maxHp = stats.targetHp;
+                            n.userData.hp = stats.targetHp;
+                            this.updateNodeAppearance(n);
+                        }
+                    });
+                }
+            }
+
+            updateNodeAppearance(node) {
+                const mesh = node.children[0];
+                const hp = node.userData.hp;
+                const colors = { 5: 0xff0000, 4: 0xff3300, 3: 0xff6600, 2: 0xffaa00, 1: 0xffffff };
+                if (mesh && mesh.material) {
+                    const targetColor = new THREE.Color(colors[hp] || 0xffffff);
+                    gsap.to(mesh.material.color, {
+                        r: targetColor.r,
+                        g: targetColor.g,
+                        b: targetColor.b,
+                        duration: 0.3
+                    });
+                }
+            }
+
+            enemyShoot(enemy) {
+                const bullet = new THREE.Mesh(new THREE.SphereGeometry(0.4, 4, 4), new THREE.MeshBasicMaterial({ color: 0xff3333 }));
+                bullet.position.copy(enemy.position);
+                const dir = this.playerGroup.position.clone().sub(enemy.position).normalize();
+                bullet.userData = { direction: dir, speed: 0.8, life: 300 };
+                this.enemyBullets.push(bullet);
+                this.scene.add(bullet);
+            }
+
+            updateEnemyBullets() {
+                for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
+                    const b = this.enemyBullets[i];
+                    b.position.add(b.userData.direction.clone().multiplyScalar(b.userData.speed));
+                    b.userData.life--;
+
+                    // Collision with player?
+                    if (b.position.distanceTo(this.playerGroup.position) < 3) {
+                        b.userData.life = 0;
+                        this.onPlayerHit(b.userData.direction);
+                    }
+
+                    if (b.userData.life <= 0) {
+                        this.scene.remove(b);
+                        this.enemyBullets.splice(i, 1);
+                    }
+                }
+            }
+
+            onPlayerHit(direction) {
+                // Visual knockback - restrict to horizontal plane
+                const horizontalDir = direction.clone();
+                horizontalDir.y = 0;
+                horizontalDir.normalize();
+                
+                this.velocity.add(horizontalDir.multiplyScalar(0.8));
+                this.audio.playDamage();
+
+                // Flash Red
+                if (this.ship && this.ship.material) {
+                    const originalColor = new THREE.Color(0xffffff);
+                    gsap.to(this.ship.material.color, { 
+                        r: 1, g: 0, b: 0, 
+                        duration: 0.1, 
+                        yoyo: true, 
+                        repeat: 1,
+                        onComplete: () => {
+                            this.ship.material.color.copy(originalColor);
+                        }
+                    });
+                }
+
+                // Camera Shake
+                this.shakeIntensity = 4.0;
+                gsap.to(this, { shakeIntensity: 0, duration: 0.5, ease: "power2.out" });
+            }
+
+            handleMovement() {
+                // Smooth Orbital Camera Rotation (Momentum)
+                if (this.keys['KeyA'] || this.keys['ArrowLeft']) this.cameraRotationVelocity += this.cameraRotationAccel;
+                if (this.keys['KeyD'] || this.keys['ArrowRight']) this.cameraRotationVelocity -= this.cameraRotationAccel;
+                
+                this.cameraRotationVelocity *= this.cameraRotationFriction;
+                this.cameraAngle += this.cameraRotationVelocity;
+
+                // View-Relative Movement
+                const accel = (this.keys['ShiftLeft']) ? this.acceleration * 2.5 : this.acceleration;
+                
+                // Into screen vector
+                const forwardVec = new THREE.Vector3(-Math.sin(this.cameraAngle), 0, -Math.cos(this.cameraAngle)).normalize();
+
+                if (this.keys['KeyW'] || this.keys['ArrowUp']) {
+                    this.velocity.add(forwardVec.clone().multiplyScalar(accel));
+                }
+                if (this.keys['KeyS'] || this.keys['ArrowDown']) {
+                    this.velocity.add(forwardVec.clone().multiplyScalar(-accel));
+                }
+
+                this.velocity.multiplyScalar(this.friction);
+                this.velocity.y = 0; // Lock vertical velocity
+                
+                this.playerGroup.position.add(this.velocity);
+                this.playerGroup.position.y = 0; // Lock vertical position
+
+                // Orbital Camera Position
+                const targetX = this.playerGroup.position.x + Math.sin(this.cameraAngle) * this.cameraDist * 0.5;
+                const targetZ = this.playerGroup.position.z + Math.cos(this.cameraAngle) * this.cameraDist * 0.5;
+                const targetY = 120;
+
+                this.camera.position.set(targetX, targetY, targetZ);
+                
+                // Apply Camera Shake
+                if (this.shakeIntensity > 0) {
+                    this.camera.position.x += (Math.random() - 0.5) * this.shakeIntensity;
+                    this.camera.position.y += (Math.random() - 0.5) * this.shakeIntensity;
+                    this.camera.position.z += (Math.random() - 0.5) * this.shakeIntensity;
+                }
+
+                this.camera.lookAt(this.playerGroup.position.x, 0, this.playerGroup.position.z);
+
+                // Ship looks exactly where camera is pointing (into the screen)
+                this.ship.rotation.y = this.cameraAngle + Math.PI;
+            }
+
+            updateBullets() {
+                for (let i = this.bullets.length - 1; i >= 0; i--) {
+                    const b = this.bullets[i];
+                    
+                    // Advanced Homing with Ramp-up (Now supports Nodes and Enemies)
+                    if (b.userData.target && b.userData.target.parent) {
+                        const age = 180 - b.userData.life;
+                        if (age > 20) {
+                            const desiredDir = b.userData.target.position.clone().sub(b.position).normalize();
+                            const strength = Math.min(0.15, (age - 20) * 0.01);
+                            b.userData.direction.lerp(desiredDir, strength).normalize();
+                        }
+                    }
+                    
+                    b.position.add(b.userData.direction.clone().multiplyScalar(b.userData.speed));
+                    b.userData.life--;
+
+                    // Hit Enemies
+                    for (let j = this.enemies.length - 1; j >= 0; j--) {
+                        const e = this.enemies[j];
+                        if (b.position.distanceTo(e.position) < 5) {
+                            this.createExplosion(e.position);
+                            this.audio.playExplosion();
+                            if (e.userData.parent) e.userData.parent.userData.spawnedCount--;
+                            this.scene.remove(e);
+                            this.enemies.splice(j, 1);
+                            b.userData.life = 0;
+                            break;
+                        }
+                    }
+
+                    this.nodes.forEach(node => {
+                        if (!node.userData.captured && b.position.distanceTo(node.position) < 8) {
+                            node.userData.hp--;
+                            if (node.userData.hp <= 0) {
+                                this.captureNode(node);
+                            } else {
+                                this.updateNodeAppearance(node);
+                                this.audio.playHit();
+                                this.createExplosion(b.position); // Smaller visual feedback
+                            }
+                            b.userData.life = 0;
+                        }
+                    });
+
+                    if (b.userData.life <= 0) {
+                        this.scene.remove(b);
+                        this.bullets.splice(i, 1);
+                    }
+                }
+            }
+
+            createExplosion(pos) {
+                const count = 30;
+                const pGeo = new THREE.SphereGeometry(0.3, 4, 4);
+                const pMat = new THREE.MeshBasicMaterial({ color: 0x00ffcc, transparent: true });
+                for(let i=0; i<count; i++) {
+                    const p = new THREE.Mesh(pGeo, pMat.clone());
+                    p.position.copy(pos);
+                    this.scene.add(p);
+                    const dest = new THREE.Vector3((Math.random()-0.5)*40, (Math.random()-0.5)*40, (Math.random()-0.5)*40);
+                    gsap.to(p.position, { x: pos.x + dest.x, y: pos.y + dest.y, z: pos.z + dest.z, duration: 1.5, ease: "power2.out" });
+                    gsap.to(p.material, { opacity: 0, duration: 1.5, onComplete: () => {
+                        this.scene.remove(p);
+                        p.geometry.dispose();
+                        p.material.dispose();
+                    }});
+                }
+            }
+
+            captureNode(node) {
+                node.userData.captured = true;
+                this.collectedCount++;
+                this.createExplosion(node.position);
+                this.audio.playTargetExplosion();
+                gsap.to(node.scale, { x: 0, y: 0, z: 0, duration: 0.6, ease: "expo.in" });
+                if(node.userData.aura) gsap.to(node.userData.aura.material, { opacity: 0, duration: 0.5 });
+                
+                // Kill all enemies spawned by this target
+                for (let i = this.enemies.length - 1; i >= 0; i--) {
+                    if (this.enemies[i].userData.parent === node) {
+                        this.createExplosion(this.enemies[i].position);
+                        node.userData.spawnedCount--;
+                        this.scene.remove(this.enemies[i]);
+                        this.enemies.splice(i, 1);
+                    }
+                }
+
+                node.userData.skills.forEach((s, i) => {
+                    this.targetSkills[i] = Math.min(1.0, this.targetSkills[i] + (s * 0.25));
+                });
+
+                this.spawnFloatingPanel(node);
+                
+                document.querySelector('#count-value').innerText = `${this.collectedCount} / ${portfolioData.length}`;
+                this.updateDifficultyUI();
+                gsap.to({v: parseFloat(document.querySelector('#growth-value').innerText)}, {
+                    v: (this.collectedCount / portfolioData.length) * 100,
+                    duration: 1, onUpdate: function() { document.querySelector('#growth-value').innerText = this.targets()[0].v.toFixed(1) + '%'; }
+                });
+
+                if (this.collectedCount === portfolioData.length) this.onWin();
+            }
+
+            spawnFloatingPanel(node) {
+                const el = document.createElement('div');
+                el.id = `panel-${Date.now()}`;
+                el.style.cssText = `
+                    position: fixed;
+                    width: 350px;
+                    background: rgba(10, 10, 10, 0.7);
+                    backdrop-filter: blur(20px);
+                    border: 1px solid rgba(255,255,255,0.1);
+                    border-radius: 24px;
+                    padding: 30px;
+                    z-index: 20;
+                    opacity: 0;
+                    pointer-events: auto;
+                `;
+                el.innerHTML = `
+                    <div class="category-tag">${node.userData.category}</div>
+                    <h2 style="font-size: 20px; margin: 10px 0;">${node.userData.title}</h2>
+                    <p style="font-size: 14px; color: rgba(255,255,255,0.7); line-height: 1.6;">${node.userData.desc}</p>
+                    <div class="timer-bar-container"><div class="timer-bar"></div></div>
+                `;
+                document.body.appendChild(el);
+                
+                const panelObj = { element: el, node: node };
+                this.activePanels = this.activePanels || [];
+                this.activePanels.push(panelObj);
+
+                gsap.to(el, { opacity: 1, duration: 0.5 });
+                
+                const timerBar = el.querySelector('.timer-bar');
+                gsap.to(timerBar, {
+                    scaleX: 0,
+                    duration: 5,
+                    ease: "none",
+                    onComplete: () => {
+                        gsap.to(el, { opacity: 0, scale: 0.9, duration: 0.5, onComplete: () => {
+                            el.remove();
+                            this.activePanels = this.activePanels.filter(p => p !== panelObj);
+                        }});
+                    }
+                });
+            }
+
+            updatePanelPosition() {
+                if (this.activePanels) {
+                    this.activePanels.forEach(p => {
+                        const pos = p.node.userData.originalPos.clone();
+                        pos.project(this.camera);
+                        const x = (pos.x * 0.5 + 0.5) * this.width;
+                        const y = (pos.y * -0.5 + 0.5) * this.height;
+                        p.element.style.transform = `translate(-50%, -50%) translate3d(${x}px, ${y}px, 0)`;
+                    });
+                }
+            }
+
+            updateCompass() {
+                const strip = document.querySelector('#compass-strip');
+                if (!strip) return;
+                
+                // Get Camera Heading (Direction it's looking on the X-Z plane)
+                const camDir = new THREE.Vector3();
+                this.camera.getWorldDirection(camDir);
+                const camAngle = Math.atan2(camDir.x, camDir.z);
+                
+                strip.innerHTML = '';
+                
+                const directions = [
+                    { label: 'N', angle: 0 },
+                    { label: 'E', angle: -Math.PI / 2 },
+                    { label: 'S', angle: -Math.PI },
+                    { label: 'W', angle: -Math.PI * 1.5 }
+                ];
+
+                directions.forEach(d => {
+                    let diff = d.angle - camAngle;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    // Mirror the bar: 200 - (diff...) instead of 200 + (diff...)
+                    const x = 200 - (diff / (Math.PI / 2)) * 200;
+                    if (x >= 0 && x <= 400) {
+                        const el = document.createElement('div');
+                        el.className = 'compass-mark';
+                        el.style.left = `${x}px`;
+                        el.innerText = d.label;
+                        strip.appendChild(el);
+                    }
+                });
+
+                this.nodes.forEach(node => {
+                    if (!node.userData.captured) {
+                        const toNode = node.position.clone().sub(this.playerGroup.position);
+                        const angle = Math.atan2(toNode.x, toNode.z);
+                        let diff = angle - camAngle;
+                        while (diff < -Math.PI) diff += Math.PI * 2;
+                        while (diff > Math.PI) diff -= Math.PI * 2;
+                        // Mirror the targets too
+                        const x = 200 - (diff / (Math.PI / 2)) * 200;
+                        if (x >= 0 && x <= 400) {
+                            const dot = document.createElement('div');
+                            dot.className = 'target-dot';
+                            dot.style.left = `${x}px`;
+                            strip.appendChild(dot);
+                        }
+                    }
+                });
+            }
+
+            updateRadarLabels() {
+                const radius = 18; // Offset slightly from the tip
+                this.axisLabels.forEach(label => {
+                    // Calculate 3D position in world space
+                    const worldPos = new THREE.Vector3(
+                        Math.cos(label.angle) * radius,
+                        0,
+                        Math.sin(label.angle) * radius
+                    );
+                    
+                    // The radarGroup is a child of playerGroup, but rotated by PI/2 on X
+                    // So we transform the point:
+                    const p = new THREE.Vector3(worldPos.x, 0, worldPos.z);
+                    p.applyMatrix4(this.playerGroup.matrixWorld);
+                    
+                    p.project(this.camera);
+                    const x = (p.x * 0.5 + 0.5) * this.width;
+                    const y = (p.y * -0.5 + 0.5) * this.height;
+                    
+                    label.element.style.left = `${x}px`;
+                    label.element.style.top = `${y}px`;
+                    label.element.style.transform = 'translate(-50%, -50%)';
+                });
+            }
+
+            onWin() {
+                setTimeout(() => {
+                    document.querySelector('#final-screen').classList.add('active');
+                    this.renderFinalSVG();
+                    this.audio.playWinTune();
+                    
+                    gsap.to(this.pointLight, { intensity: 10, duration: 2 });
+                    document.querySelectorAll('.axis-label').forEach(el => el.style.display = 'none');
+                    document.querySelector('#reload-container').style.display = 'none';
+                    document.querySelector('#compass-container').style.display = 'none';
+                }, 1500);
+            }
+
+            renderFinalSVG() {
+                const container = document.querySelector('#radar-container');
+                const size = 400;
+                const center = size / 2;
+                const radius = 120;
+                const axes = 5;
+                const labels = ['AI', 'Tech', 'Business', 'Creative', 'Soft Skills'];
+                
+                let svgContent = `<svg viewBox="0 0 ${size} ${size}" class="radar-svg">`;
+                
+                // Outer ring
+                let ringPoints = [];
+                for(let i=0; i<axes; i++) {
+                    const angle = (i / axes) * Math.PI * 2 - Math.PI / 2;
+                    ringPoints.push(`${center + Math.cos(angle)*radius},${center + Math.sin(angle)*radius}`);
+                }
+                svgContent += `<polygon points="${ringPoints.join(' ')}" fill="none" stroke="rgba(0,255,204,0.2)" stroke-width="1" />`;
+
+                // Axis lines
+                for(let i=0; i<axes; i++) {
+                    const angle = (i / axes) * Math.PI * 2 - Math.PI / 2;
+                    svgContent += `<line x1="${center}" y1="${center}" x2="${center + Math.cos(angle)*radius}" y2="${center + Math.sin(angle)*radius}" stroke="rgba(0,255,204,0.1)" />`;
+                    
+                    // Labels
+                    const labelRadius = radius + 35;
+                    const lx = center + Math.cos(angle)*labelRadius;
+                    const ly = center + Math.sin(angle)*labelRadius;
+                    svgContent += `<text x="${lx}" y="${ly}" class="radar-label" text-anchor="middle" dominant-baseline="middle">${labels[i]}</text>`;
+                }
+
+                // Skill Polygon
+                let skillPoints = [];
+                for(let i=0; i<axes; i++) {
+                    const angle = (i / axes) * Math.PI * 2 - Math.PI / 2;
+                    const val = (0.1 + this.currentSkills[i] * 0.9) * radius;
+                    skillPoints.push(`${center + Math.cos(angle)*val},${center + Math.sin(angle)*val}`);
+                }
+                svgContent += `<polygon points="${skillPoints.join(' ')}" fill="rgba(0,255,204,0.3)" stroke="#00ffcc" stroke-width="2" style="filter: drop-shadow(0 0 8px rgba(0,255,204,0.5))" />`;
+
+                svgContent += `</svg>`;
+                container.innerHTML = svgContent;
+            }
+
+            animate() {
+                requestAnimationFrame(() => this.animate());
+                const time = performance.now();
+                const delta = time * 0.001;
+
+                this.handleMovement();
+                this.updateBullets();
+                this.updateEnemies();
+                this.updateEnemyBullets();
+                this.updatePanelPosition();
+                this.updateCompass();
+                this.updateRadarLabels();
+                this.updateLockOn();
+
+                // Auto-Shoot
+                if (this.keys['Space'] || this.isMouseDown) {
+                    this.shoot();
+                }
+
+                // Handle Reload
+                if (!this.canShoot) {
+                    const elapsed = time - this.lastShotTime;
+                    const progress = Math.min(1, elapsed / this.reloadTime);
+                    document.querySelector('#reload-bar-fill').style.transform = `scaleX(${progress})`;
+                    
+                    if (progress >= 1) {
+                        this.canShoot = true;
+                        document.querySelector('#reload-status').innerText = 'Wapen Gereed';
+                        document.querySelector('#reload-bar-fill').classList.add('reload-ready');
+                        gsap.fromTo('#reload-status', { opacity: 0 }, { opacity: 1, duration: 0.5 });
+                    }
+                }
+
+                this.currentSkills = this.currentSkills.map((s, i) => s + (this.targetSkills[i] - s) * 0.04);
+                this.updateRadarGeometry();
+
+                this.nodes.forEach((n, i) => {
+                    if(!n.userData.captured) {
+                        n.rotation.y += 0.02;
+                        n.position.y = Math.sin(delta * 2 + i) * 2;
+                        
+                        // Enemy Spawning (scaled by difficulty)
+                        const diff = this.getDifficultyStats();
+                        if (time > n.userData.nextSpawnTime && n.userData.spawnedCount < diff.maxEnemies) {
+                            this.spawnEnemy(n);
+                            const baseInterval = 10000 / diff.spawnRate;
+                            n.userData.nextSpawnTime = time + baseInterval + Math.random() * baseInterval;
+                        }
+
+                        // Pulse Aura
+                        if (n.userData.aura) {
+                            const pulse = Math.sin(delta * 1.5 + n.userData.pulseOffset);
+                            const scale = 1 + pulse * 0.15;
+                            n.userData.aura.scale.set(scale, scale, scale);
+                            n.userData.aura.material.opacity = 0.05 + pulse * 0.03;
+                        }
+                        if (n.userData.coreGlow) {
+                            const pulse = Math.cos(delta * 2 + n.userData.pulseOffset);
+                            const scale = 1 + pulse * 0.2;
+                            n.userData.coreGlow.scale.set(scale, scale, scale);
+                        }
+                    }
+                });
+
+                this.pointLight.position.copy(this.playerGroup.position).add(new THREE.Vector3(0,20,0));
+                
+                this.renderer.render(this.scene, this.camera);
+            }
+
+            updateLockOn() {
+                const target = this.getPotentialTarget();
+                const el = document.querySelector('#lock-on');
+                
+                if (target && this.collectedCount < portfolioData.length) {
+                    const p = target.position.clone();
+                    p.project(this.camera);
+                    
+                    const x = (p.x * 0.5 + 0.5) * this.width;
+                    const y = (p.y * -0.5 + 0.5) * this.height;
+
+                    if (!this.lockOnPos) this.lockOnPos = { x, y };
+                    
+                    const lerp = 0.2;
+                    const jitter = (Math.random() - 0.5) * 3;
+                    
+                    this.lockOnPos.x += (x - this.lockOnPos.x) * lerp + jitter;
+                    this.lockOnPos.y += (y - this.lockOnPos.y) * lerp + jitter;
+
+                    el.style.transform = `translate(-50%, -50%) translate3d(${this.lockOnPos.x}px, ${this.lockOnPos.y}px, 0)`;
+                    el.style.opacity = 0.6;
+                } else {
+                    el.style.opacity = 0;
+                    this.lockOnPos = null;
+                }
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => new LatentSpace());
+    </script>
+</body>
+</html>
